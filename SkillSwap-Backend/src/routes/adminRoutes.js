@@ -1,0 +1,14 @@
+const express = require("express");
+const { protect, requireAdmin } = require("../middleware/authMiddleware");
+const { dashboard, listStudents, removeStudent, listSkills, removeSkill, listRequests, removeRequest } = require("../controllers/adminController");
+const { validateObjectId } = require("../middleware/validate");
+const router = express.Router();
+router.use(protect, requireAdmin);
+router.get("/dashboard", dashboard);
+router.get("/students", listStudents);
+router.delete("/students/:id", validateObjectId("id"), removeStudent);
+router.get("/skills", listSkills);
+router.delete("/skills/:id", validateObjectId("id"), removeSkill);
+router.get("/requests", listRequests);
+router.delete("/requests/:id", validateObjectId("id"), removeRequest);
+module.exports = router;

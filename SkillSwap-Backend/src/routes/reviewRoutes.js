@@ -1,0 +1,24 @@
+const express = require("express");
+const {
+  createReview,
+  getAllReviews,
+  getReviewsByStudent,
+  deleteReview,
+} = require("../controllers/reviewController");
+const { protect, optionalAuth, requireStudent } = require("../middleware/authMiddleware");
+const { requireFields, validateObjectId } = require("../middleware/validate");
+
+const router = express.Router();
+
+router.post(
+  "/",
+  protect,
+  requireStudent,
+  requireFields(["reviewedStudentId", "rating", "comment"]),
+  createReview,
+);
+router.get("/", optionalAuth, getAllReviews);
+router.get("/:studentId", validateObjectId("studentId"), getReviewsByStudent);
+router.delete("/:id", protect, requireStudent, validateObjectId("id"), deleteReview);
+
+module.exports = router;
