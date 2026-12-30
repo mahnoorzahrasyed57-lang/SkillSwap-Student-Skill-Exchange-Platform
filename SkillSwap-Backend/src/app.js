@@ -11,6 +11,10 @@ const chatRoutes = require("./routes/chatRoutes");
 const sessionRoutes = require("./routes/sessionRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+const safetyRoutes = require("./routes/safetyRoutes");
+const supportRoutes = require("./routes/supportRoutes");
+const aiRoutes = require("./routes/aiRoutes");
+const verifyRoutes = require("./routes/verifyRoutes");
 
 const app = express();
 
@@ -49,6 +53,10 @@ app.use("/api/chat", chatRoutes);
 app.use("/api/sessions", sessionRoutes);
 app.use("/api/reviews", reviewRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/safety", safetyRoutes);
+app.use("/api/support", supportRoutes);
+app.use("/api/ai", aiRoutes);
+app.use("/api/verify", verifyRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

@@ -7,6 +7,8 @@ const {
 } = require("../controllers/reviewController");
 const { protect, optionalAuth, requireStudent } = require("../middleware/authMiddleware");
 const { requireFields, validateObjectId } = require("../middleware/validate");
+const { requireVerified } = require("../middleware/requireVerified");
+const { blockProfanity } = require("../middleware/profanityFilter");
 
 const router = express.Router();
 
@@ -14,7 +16,9 @@ router.post(
   "/",
   protect,
   requireStudent,
+  requireVerified,
   requireFields(["reviewedStudentId", "rating", "comment"]),
+  blockProfanity(["comment", "skill"]),
   createReview,
 );
 router.get("/", optionalAuth, getAllReviews);

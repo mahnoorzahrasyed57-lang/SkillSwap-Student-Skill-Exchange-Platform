@@ -45,6 +45,7 @@ const signup = asyncHandler(async (req, res) => {
     fullName: fullName.trim(),
     email: normalizedEmail,
     password,
+    isVerified: false,
     bio: typeof bio === "string" ? bio.trim() : "",
     profilePicture:
       typeof profilePicture === "string" ? profilePicture.trim() : "",

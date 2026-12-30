@@ -25,6 +25,9 @@ const studentSchema = new mongoose.Schema(
       select: false,
     },
     role: { type: String, enum: ["student", "admin"], default: "student" },
+    isVerified: { type: Boolean },
+    verifyToken: { type: String, select: false },
+    verifyExpires: { type: Date, select: false },
     resetPasswordToken: { type: String, select: false },
     resetPasswordExpires: { type: Date, select: false },
     bio: {
@@ -54,6 +57,11 @@ const studentSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    blockedUsers: {
+      type: [{ type: mongoose.Schema.Types.ObjectId, ref: "Student" }],
+      default: [],
+      select: false,
+    },
     skillsInterestedIn: {
       type: [String],
       default: [],
@@ -63,6 +71,7 @@ const studentSchema = new mongoose.Schema(
     timestamps: true,
     toJSON: {
       transform(_doc, ret) {
+        delete ret.blockedUsers;
         delete ret.password;
         delete ret.__v;
         return ret;

@@ -395,6 +395,7 @@ const updateProfile = asyncHandler(async (req, res) => {
         throw new ApiError(409, "This email is already in use.");
       }
       student.email = normalizedEmail;
+      student.isVerified = false;
     }
   }
 

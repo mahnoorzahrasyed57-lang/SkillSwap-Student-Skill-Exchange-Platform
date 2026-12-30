@@ -5,6 +5,8 @@ const Session = require("../models/Session");
 const Review = require("../models/Review");
 const Message = require("../models/Message");
 const AdminActivity = require("../models/AdminActivity");
+const Report = require("../models/Report");
+const Ticket = require("../models/Ticket");
 const ApiError = require("../utils/ApiError");
 const asyncHandler = require("../utils/asyncHandler");
 
@@ -44,6 +46,8 @@ const removeStudent = asyncHandler(async (req, res) => {
     Session.deleteMany({ $or: [{ studentId }, { otherStudentId: studentId }] }),
     Review.deleteMany({ $or: [{ reviewerId: studentId }, { reviewedStudentId: studentId }] }),
     Message.deleteMany({ $or: [{ senderId: studentId }, { receiverId: studentId }] }),
+    Report.deleteMany({ $or: [{ reporterId: studentId }, { reportedId: studentId }] }),
+    Student.updateMany({ blockedUsers: studentId }, { $pull: { blockedUsers: studentId } }),
   ]);
   await student.deleteOne();
   await AdminActivity.create({ adminId: req.user._id, action: "Deleted student", targetType: "student", targetId: String(studentId), summary: `Deleted student account: ${student.fullName} (${student.email})` });
@@ -84,4 +88,31 @@ const listRequests = asyncHandler(async (req, res) => {
   res.json({ success: true, requests });
 });
 
-module.exports = { dashboard, listStudents, removeStudent, listSkills, removeSkill, listRequests, removeRequest };
+const listReports = asyncHandler(async (_req, res) => {
+  const reports = await Report.find()
+    .populate("reporterId reportedId", "fullName email")
+    .sort({ createdAt: -1 }).limit(200);
+  res.json({ success: true, reports });
+});
+
+const updateReport = asyncHandler(async (req, res) => {
+  const { status } = req.body;
+  if (!["Resolved", "Dismissed"].includes(status)) throw new ApiError(400, "Status must be Resolved or Dismissed.");
+  const report = await Report.findByIdAndUpdate(req.params.id, { status }, { new: true });
+  if (!report) throw new ApiError(404, "Report not found.");
+  await AdminActivity.create({ adminId: req.user._id, action: `${status} report`, targetType: "report", targetId: String(report._id), summary: `${status} a report for: ${report.reason}` });
+  res.json({ success: true, message: `Report ${status.toLowerCase()}.` });
+});
+
+const listTickets = asyncHandler(async (_req, res) => {
+  const tickets = await Ticket.find().sort({ createdAt: -1 }).limit(200);
+  res.json({ success: true, tickets });
+});
+
+const closeTicket = asyncHandler(async (req, res) => {
+  const ticket = await Ticket.findByIdAndUpdate(req.params.id, { status: "Closed" }, { new: true });
+  if (!ticket) throw new ApiError(404, "Message not found.");
+  res.json({ success: true, message: "Marked as closed." });
+});
+
+module.exports = { listTickets, closeTicket, listReports, updateReport, dashboard, listStudents, removeStudent, listSkills, removeSkill, listRequests, removeRequest };

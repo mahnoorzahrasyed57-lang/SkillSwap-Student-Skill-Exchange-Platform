@@ -9,7 +9,9 @@ type Request = { _id: string; requestedSkill: string; status: string; createdAt:
 type Activity = { _id: string; skill?: string; status?: string; createdAt: string; studentId?: { fullName?: string }; otherStudentId?: { fullName?: string } };
 type AdminActivity = { _id: string; action: string; summary: string; createdAt: string; adminId?: { fullName?: string } };
 type Stats = { students: number; skills: number; requests: number; sessions: number; reviews: number };
-type Tab = "students" | "skills" | "requests" | "activity";
+type Report = { _id: string; reason: string; details?: string; status: string; createdAt: string; reporterId?: { fullName?: string }; reportedId?: { fullName?: string } };
+type Ticket = { _id: string; type: string; name: string; email: string; subject: string; message: string; status: string };
+type Tab = "students" | "skills" | "requests" | "reports" | "support" | "activity";
 
 export default function AdminDashboard() {
   const { user, logout } = useAuth();
@@ -18,6 +20,8 @@ export default function AdminDashboard() {
   const [students, setStudents] = useState<Student[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [requests, setRequests] = useState<Request[]>([]);
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [reports, setReports] = useState<Report[]>([]);
   const [recentSkills, setRecentSkills] = useState<Skill[]>([]);
   const [recentRequests, setRecentRequests] = useState<Request[]>([]);
   const [recentSessions, setRecentSessions] = useState<Activity[]>([]);
@@ -48,9 +52,17 @@ export default function AdminDashboard() {
     const { data } = await api.get("/admin/requests");
     setRequests(data.requests);
   };
+  const loadReports = async () => {
+    const { data } = await api.get("/admin/reports");
+    setReports(data.reports);
+  };
+  const loadTickets = async () => {
+    const { data } = await api.get("/admin/tickets");
+    setTickets(data.tickets);
+  };
   const load = async () => {
     setLoading(true); setError("");
-    try { await Promise.all([loadDashboard(), loadStudents(), loadSkills(), loadRequests()]); }
+    try { await Promise.all([loadDashboard(), loadStudents(), loadSkills(), loadRequests(), loadReports(), loadTickets()]); }
     catch (e) { setError(getErrorMessage(e, "Unable to load admin data.")); }
     finally { setLoading(false); }
   };
@@ -72,9 +84,19 @@ export default function AdminDashboard() {
     catch (e) { setError(getErrorMessage(e)); }
   };
 
+  const updateReport = async (id: string, status: string) => {
+    try { await api.put(`/admin/reports/${id}`, { status }); await Promise.all([loadReports(), loadDashboard()]); }
+    catch (e) { setError(getErrorMessage(e)); }
+  };
+
+  const closeTicket = async (id: string) => {
+    try { await api.put(`/admin/tickets/${id}`); await loadTickets(); }
+    catch (e) { setError(getErrorMessage(e)); }
+  };
+
   const tabs: { id: Tab; label: string }[] = [
     { id: "students", label: "Students" }, { id: "skills", label: "Skills" },
-    { id: "requests", label: "Requests" }, { id: "activity", label: "Recent Activity" },
+    { id: "requests", label: "Requests" }, { id: "reports", label: "Reports" }, { id: "support", label: "Support" }, { id: "activity", label: "Recent Activity" },
   ];
 
   return <div className="min-h-screen bg-[#F7F0E8]">
@@ -104,6 +126,10 @@ export default function AdminDashboard() {
         </section>}
 
         {tab === "requests" && <section className="mt-5 rounded-2xl border border-[#EADDE0] bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Skill Requests</h2><p className="mt-1 text-sm text-gray-500">Review and remove platform-wide skill requests.</p><div className="mt-5 overflow-x-auto"><table className="w-full min-w-[600px] text-left text-sm"><thead className="bg-[#F7F0E8]"><tr><th className="p-3">Requested Skill</th><th className="p-3">From</th><th className="p-3">To</th><th className="p-3">Status</th><th className="p-3">Created</th><th className="p-3">Action</th></tr></thead><tbody>{requests.map(r => <tr key={r._id} className="border-b"><td className="p-3 font-semibold">{r.requestedSkill}</td><td className="p-3">{r.senderId?.fullName || "Unknown"}</td><td className="p-3">{r.receiverId?.fullName || "Unknown"}</td><td className="p-3">{r.status}</td><td className="p-3">{new Date(r.createdAt).toLocaleDateString()}</td><td className="p-3"><button onClick={() => void removeRequest(r._id)} className="font-semibold text-red-600 hover:underline">Remove</button></td></tr>)}{requests.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-gray-500">No requests found.</td></tr>}</tbody></table></div></section>}
+
+        {tab === "reports" && <section className="mt-5 rounded-2xl border border-[#EADDE0] bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Student Reports</h2><div className="mt-5 overflow-x-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="bg-[#F7F0E8]"><tr><th className="p-3">Reported</th><th className="p-3">By</th><th className="p-3">Reason</th><th className="p-3">Details</th><th className="p-3">Status</th><th className="p-3">Action</th></tr></thead><tbody>{reports.map(r => <tr key={r._id} className="border-b"><td className="p-3 font-semibold">{r.reportedId?.fullName || "Unknown"}</td><td className="p-3">{r.reporterId?.fullName || "Unknown"}</td><td className="p-3">{r.reason}</td><td className="p-3">{r.details || "—"}</td><td className="p-3">{r.status}</td><td className="p-3">{r.status === "Open" && <><button onClick={() => void updateReport(r._id, "Resolved")} className="mr-3 font-semibold text-green-700 hover:underline">Resolve</button><button onClick={() => void updateReport(r._id, "Dismissed")} className="font-semibold text-red-600 hover:underline">Dismiss</button></>}</td></tr>)}{reports.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-gray-500">No reports found.</td></tr>}</tbody></table></div></section>}
+
+        {tab === "support" && <section className="mt-5 rounded-2xl border border-[#EADDE0] bg-white p-6 shadow-sm"><h2 className="text-xl font-bold">Support Messages and Bug Reports</h2>{tickets.map(t => <div key={t._id} className="mt-4 border-b pb-3 text-sm"><b>[{t.type}] {t.subject}</b><span className="block text-gray-500">{t.name} · {t.email} · {t.status}</span><p className="mt-1 whitespace-pre-wrap">{t.message}</p>{t.status === "Open" && <button onClick={() => void closeTicket(t._id)} className="mt-1 font-semibold text-green-700 hover:underline">Close</button>}</div>)}{tickets.length === 0 && <p className="mt-3 text-sm text-gray-500">No messages yet.</p>}</section>}
 
         {tab === "activity" && <section className="mt-5 grid gap-5 lg:grid-cols-2"><div className="rounded-2xl border border-[#EADDE0] bg-white p-5"><h2 className="font-bold">New Skills</h2>{recentSkills.map(s => <p key={s._id} className="mt-3 border-b pb-2 text-sm"><b>{s.skillName}</b><span className="block text-gray-500">{s.studentId?.fullName || "Unknown student"}</span></p>)}{recentSkills.length === 0 && <p className="mt-3 text-sm text-gray-500">No recent skills.</p>}</div><div className="rounded-2xl border border-[#EADDE0] bg-white p-5"><h2 className="font-bold">New Requests</h2>{recentRequests.map(r => <p key={r._id} className="mt-3 border-b pb-2 text-sm"><b>{r.requestedSkill}</b><span className="block text-gray-500">{r.senderId?.fullName || "Student"} → {r.receiverId?.fullName || "Student"}</span></p>)}{recentRequests.length === 0 && <p className="mt-3 text-sm text-gray-500">No recent requests.</p>}</div><div className="rounded-2xl border border-[#EADDE0] bg-white p-5"><h2 className="font-bold">New Sessions</h2>{recentSessions.map(s => <p key={s._id} className="mt-3 border-b pb-2 text-sm"><b>{s.skill || "Skill session"}</b><span className="block text-gray-500">{s.studentId?.fullName || "Student"} ↔ {s.otherStudentId?.fullName || "Student"}</span></p>)}{recentSessions.length === 0 && <p className="mt-3 text-sm text-gray-500">No recent sessions.</p>}</div><div className="rounded-2xl border border-[#EADDE0] bg-white p-5"><h2 className="font-bold">Admin Action Log</h2>{adminActivities.map(a => <p key={a._id} className="mt-3 border-b pb-2 text-sm"><b>{a.action}</b><span className="block text-gray-600">{a.summary}</span><span className="block text-xs text-gray-400">{a.adminId?.fullName || "Admin"} · {new Date(a.createdAt).toLocaleString()}</span></p>)}{adminActivities.length === 0 && <p className="mt-3 text-sm text-gray-500">No admin actions recorded yet.</p>}</div></section>}
       </>}

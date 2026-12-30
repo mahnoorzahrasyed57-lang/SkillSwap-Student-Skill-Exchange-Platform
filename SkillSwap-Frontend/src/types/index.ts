@@ -20,6 +20,7 @@ export interface SkillItem {
 export interface StudentUser {
   _id: string;
   role?: "student" | "admin";
+  isVerified?: boolean;
   fullName: string;
   email?: string;
   bio: string;
